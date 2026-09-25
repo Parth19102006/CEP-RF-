@@ -1,0 +1,152 @@
+{
+  "title": "Final Post-HT Evaluation: Baseline",
+  "created_at_utc": "2026-09-25T10:51:07+00:00",
+  "dataset": "CIC-DDoS2019",
+  "feature_set_name": "Baseline",
+  "feature_count": 65,
+  "features": [
+    "Protocol",
+    "Flow Duration",
+    "Total Fwd Packets",
+    "Total Backward Packets",
+    "Fwd Packets Length Total",
+    "Bwd Packets Length Total",
+    "Fwd Packet Length Max",
+    "Fwd Packet Length Min",
+    "Fwd Packet Length Mean",
+    "Fwd Packet Length Std",
+    "Bwd Packet Length Max",
+    "Bwd Packet Length Min",
+    "Bwd Packet Length Mean",
+    "Bwd Packet Length Std",
+    "Flow Bytes/s",
+    "Flow Packets/s",
+    "Flow IAT Mean",
+    "Flow IAT Std",
+    "Flow IAT Max",
+    "Flow IAT Min",
+    "Fwd IAT Total",
+    "Fwd IAT Mean",
+    "Fwd IAT Std",
+    "Fwd IAT Max",
+    "Fwd IAT Min",
+    "Bwd IAT Total",
+    "Bwd IAT Mean",
+    "Bwd IAT Std",
+    "Bwd IAT Max",
+    "Bwd IAT Min",
+    "Fwd PSH Flags",
+    "Fwd Header Length",
+    "Bwd Header Length",
+    "Fwd Packets/s",
+    "Bwd Packets/s",
+    "Packet Length Min",
+    "Packet Length Max",
+    "Packet Length Mean",
+    "Packet Length Std",
+    "Packet Length Variance",
+    "SYN Flag Count",
+    "RST Flag Count",
+    "ACK Flag Count",
+    "URG Flag Count",
+    "CWE Flag Count",
+    "Down/Up Ratio",
+    "Avg Packet Size",
+    "Avg Fwd Segment Size",
+    "Avg Bwd Segment Size",
+    "Subflow Fwd Packets",
+    "Subflow Fwd Bytes",
+    "Subflow Bwd Packets",
+    "Subflow Bwd Bytes",
+    "Init Fwd Win Bytes",
+    "Init Bwd Win Bytes",
+    "Fwd Act Data Packets",
+    "Fwd Seg Size Min",
+    "Active Mean",
+    "Active Std",
+    "Active Max",
+    "Active Min",
+    "Idle Mean",
+    "Idle Std",
+    "Idle Max",
+    "Idle Min"
+  ],
+  "random_seed": 42,
+  "hyperparameters": {
+    "n_estimators": 300,
+    "min_samples_split": 2,
+    "min_samples_leaf": 1,
+    "max_features": "sqrt",
+    "max_depth": 40,
+    "criterion": "gini",
+    "bootstrap": false
+  },
+  "train_sample_count": 125170,
+  "train_class_counts": {
+    "0_Benign": 46427,
+    "1_Attack": 78743
+  },
+  "test_sample_count": 306201,
+  "test_class_counts": {
+    "0_Benign": 51404,
+    "1_Attack": 254797
+  },
+  "training_time_seconds": 12.065111399977468,
+  "model_path": "models\\rf_final_baseline.joblib",
+  "evaluation_metrics": {
+    "accuracy": 0.9727727865029834,
+    "precision": 0.9996756143054091,
+    "recall": 0.9675938099742147,
+    "f1_score": 0.9833731205762868,
+    "roc_auc": 0.996181365339807,
+    "confusion_matrix": {
+      "tn": 51324,
+      "fp": 80,
+      "fn": 8257,
+      "tp": 246540,
+      "matrix_2x2": [
+        [
+          51324,
+          80
+        ],
+        [
+          8257,
+          246540
+        ]
+      ]
+    },
+    "classification_report": {
+      "Benign (0)": {
+        "precision": 0.8614155519376983,
+        "recall": 0.998443700879309,
+        "f1-score": 0.9248817407757806,
+        "support": 51404.0
+      },
+      "DDoS/Attack (1)": {
+        "precision": 0.9996756143054091,
+        "recall": 0.9675938099742147,
+        "f1-score": 0.9833731205762868,
+        "support": 254797.0
+      },
+      "accuracy": 0.9727727865029834,
+      "macro avg": {
+        "precision": 0.9305455831215537,
+        "recall": 0.9830187554267619,
+        "f1-score": 0.9541274306760337,
+        "support": 306201.0
+      },
+      "weighted avg": {
+        "precision": 0.9764649773514155,
+        "recall": 0.9727727865029834,
+        "f1-score": 0.973553783319827,
+        "support": 306201.0
+      }
+    },
+    "test_prediction_time_seconds": 0.9321632999926805,
+    "test_predict_proba_time_seconds": 0.9297384000383317,
+    "test_inference_time_seconds": 1.8619017000310123,
+    "test_samples": 306201,
+    "test_samples_per_second": 328484.2902551563,
+    "test_prediction_time_per_sample_us": 3.0442856162869507
+  }
+}
