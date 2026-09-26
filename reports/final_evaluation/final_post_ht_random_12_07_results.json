@@ -1,0 +1,99 @@
+{
+  "title": "Final Post-HT Evaluation: Random_12_07",
+  "created_at_utc": "2026-09-25T10:51:07+00:00",
+  "dataset": "CIC-DDoS2019",
+  "feature_set_name": "Random_12_07",
+  "feature_count": 12,
+  "features": [
+    "Total Fwd Packets",
+    "Idle Max",
+    "Init Fwd Win Bytes",
+    "Fwd IAT Std",
+    "Active Mean",
+    "Flow IAT Mean",
+    "Protocol",
+    "Fwd IAT Max",
+    "Bwd Packets/s",
+    "Fwd Packet Length Max",
+    "Bwd Header Length",
+    "Fwd Header Length"
+  ],
+  "random_seed": 42,
+  "hyperparameters": {
+    "n_estimators": 300,
+    "min_samples_split": 2,
+    "min_samples_leaf": 1,
+    "max_features": "sqrt",
+    "max_depth": 40,
+    "criterion": "gini",
+    "bootstrap": false
+  },
+  "train_sample_count": 125170,
+  "train_class_counts": {
+    "0_Benign": 46427,
+    "1_Attack": 78743
+  },
+  "test_sample_count": 306201,
+  "test_class_counts": {
+    "0_Benign": 51404,
+    "1_Attack": 254797
+  },
+  "training_time_seconds": 6.2824528000783175,
+  "model_path": "models\\rf_final_random_12_07.joblib",
+  "evaluation_metrics": {
+    "accuracy": 0.9771065411282132,
+    "precision": 0.9997378154785674,
+    "recall": 0.9727430071782635,
+    "f1_score": 0.9860556897162204,
+    "roc_auc": 0.998619732109655,
+    "confusion_matrix": {
+      "tn": 51339,
+      "fp": 65,
+      "fn": 6945,
+      "tp": 247852,
+      "matrix_2x2": [
+        [
+          51339,
+          65
+        ],
+        [
+          6945,
+          247852
+        ]
+      ]
+    },
+    "classification_report": {
+      "Benign (0)": {
+        "precision": 0.8808420835906938,
+        "recall": 0.9987355069644386,
+        "f1-score": 0.9360914594121508,
+        "support": 51404.0
+      },
+      "DDoS/Attack (1)": {
+        "precision": 0.9997378154785674,
+        "recall": 0.9727430071782635,
+        "f1-score": 0.9860556897162204,
+        "support": 254797.0
+      },
+      "accuracy": 0.9771065411282132,
+      "macro avg": {
+        "precision": 0.9402899495346306,
+        "recall": 0.985739257071351,
+        "f1-score": 0.9610735745641856,
+        "support": 306201.0
+      },
+      "weighted avg": {
+        "precision": 0.9797779975747584,
+        "recall": 0.9771065411282132,
+        "f1-score": 0.977667861803998,
+        "support": 306201.0
+      }
+    },
+    "test_prediction_time_seconds": 0.7027933000354096,
+    "test_predict_proba_time_seconds": 0.6770052000647411,
+    "test_inference_time_seconds": 1.3797985001001507,
+    "test_samples": 306201,
+    "test_samples_per_second": 435691.4045489226,
+    "test_prediction_time_per_sample_us": 2.295202497821397
+  }
+}
