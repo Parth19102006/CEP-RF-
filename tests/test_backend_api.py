@@ -34,6 +34,7 @@ def test_health_and_metadata_endpoints() -> None:
         metrics = client.get("/api/model/metrics").json()
         assert round(metrics["evaluation_metrics"]["accuracy"], 6) == 0.977048
         assert metrics["evaluation_metrics"]["confusion_matrix"]["tp"] == 247853
+        assert len(metrics["three_way_comparison"]) == 3
 
         ds = client.get("/api/dataset/summary").json()
         assert ds["total_flow_rows"] == 431371

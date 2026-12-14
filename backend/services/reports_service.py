@@ -84,7 +84,7 @@ def get_model_metrics() -> dict[str, Any]:
         "evaluation_metrics": top10_report["evaluation_metrics"],
         "train_class_counts": top10_report["train_class_counts"],
         "test_class_counts": top10_report["test_class_counts"],
-        "three_way_comparison": comparison.get("models", []),
+        "three_way_comparison": comparison.get("comparison_table", []),
         "feature_reduction_curve": feature_reduction_curve,
     }
 
