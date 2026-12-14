@@ -20,10 +20,7 @@ services:
     staticPublishPath: dist
     envVars:
       - key: VITE_API_BASE_URL
-        fromService:
-          type: web
-          name: cep-nids-api
-          property: url
+        value: https://cep-nids-api.onrender.com
     routes:
       - type: rewrite
         source: /*
