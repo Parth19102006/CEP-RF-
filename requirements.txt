@@ -3,3 +3,10 @@ pandas
 pyarrow
 scikit-learn
 joblib
+fastapi
+uvicorn
+pydantic
+python-multipart
+shap
+scapy
+httpx
