@@ -22,10 +22,21 @@ logger = logging.getLogger("cep.main")
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI):
+async def lifespan(app_instance: FastAPI):
+    app_instance.state.startup_error = None
     logger.info("Loading Top-10 Random Forest model and SHAP TreeExplainer...")
-    model_service.load()
-    shap_service.load()
+    try:
+        model_service.load()
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("Failed to load Top-10 Random Forest model: %s", exc)
+        app_instance.state.startup_error = f"Model load failed: {exc}"
+
+    if model_service.is_loaded:
+        try:
+            shap_service.load()
+        except Exception as exc:  # noqa: BLE001
+            logger.exception("Failed to initialize SHAP TreeExplainer: %s", exc)
+            app_instance.state.startup_error = f"SHAP init failed: {exc}"
     yield
     replay_service.stop()
     logger.info("CEP backend shutdown complete.")

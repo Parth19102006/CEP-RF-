@@ -13,6 +13,7 @@ class HealthResponse(BaseModel):
     model_name: str
     feature_count: int
     version: str = "1.0.0"
+    startup_error: str | None = None
 
 
 class SinglePredictionRequest(BaseModel):
