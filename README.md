@@ -59,7 +59,7 @@ CEP-RF-/
   - **Recall:** `97.27%` (`247,853` true positives)
   - **F1-Score:** `98.60%`
   - **ROC-AUC:** `99.52%`
-  - **Throughput:** `~483,536 flows/sec` (`2.07 µs/flow`)
+  - **Timing & Throughput:** `0.6333s` (`predict`), `0.6275s` (`predict_proba`), `1.2608s` (combined), `~483,536 flows/sec` (`2.07 µs/flow`), `2.67s` training fit time
 
 ---
 

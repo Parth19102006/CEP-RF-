@@ -73,8 +73,24 @@ def test_csv_prediction_validation_and_imputation() -> None:
         assert ok_body["validation"]["valid"] is True
         assert ok_body["summary"]["total_flows"] == 10
         assert ok_body["summary"]["imputed_cells"] >= 1
+        # Verify saved training median (0.07483366876840591) was applied, not test CSV median
+        assert abs(ok_body["predictions"][0]["features"]["Bwd Packets/s"] - 0.07483366876840591) < 1e-9
         assert ok_body["evaluation"] is not None
         assert len(ok_body["predictions"]) == 10
+
+        # 3. Single prediction and CSV export
+        info = client.get("/api/model/info").json()
+        single_payload = {f: float(df.iloc[1][f]) for f in info["features"]}
+        r_single = client.post("/api/predict/single", json={"features": single_payload})
+        assert r_single.status_code == 200
+        assert r_single.json()["prediction"]["predicted_class"] in (0, 1)
+
+        r_export = client.post(
+            "/api/predict/csv/export",
+            files={"file": ("sample.csv", csv_bytes, "text/csv")},
+        )
+        assert r_export.status_code == 200
+        assert "predicted_label" in r_export.text
 
 
 def test_shap_global_and_local_explainability() -> None:
@@ -129,7 +145,15 @@ def test_pcap_parsing_and_compatibility_gate() -> None:
             assert st["status"] == "completed"
             assert st["extracted_flows"] == 2
             assert st["predictions_allowed"] is True
+            assert st["experimental_predictions"] is True
             assert len(st["predictions"]) == 2
+            for rec in st["predictions"]:
+                assert rec["features"]["URG Flag Count"] in (0.0, 1.0)
+                assert rec["features"]["Subflow Bwd Bytes"] == rec["features"]["Bwd Packets Length Total"]
+
+            exp = client.get(f"/api/pcap/export/{job_id}")
+            assert exp.status_code == 200
+            assert "predicted_label" in exp.text
 
             # 2. ARP-only PCAP -> compatibility gate blocks predictions
             arp_pcap = Path(tmpdir) / "arp_only.pcap"

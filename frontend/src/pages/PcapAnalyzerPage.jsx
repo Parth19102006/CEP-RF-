@@ -239,9 +239,16 @@ export function PcapAnalyzerPage({ onExplainFlow }) {
           {job.predictions_allowed && job.prediction_summary && (
             <div className="soc-card rounded-xl p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold text-slate-100">
-                  Extracted Flow Predictions ({job.prediction_summary.total_flows} flows)
-                </h2>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-sm font-semibold text-slate-100">
+                    Extracted Flow Predictions ({job.prediction_summary.total_flows} flows)
+                  </h2>
+                  {job.experimental_predictions && (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                      EXPERIMENTAL (Scapy-Approximated)
+                    </span>
+                  )}
+                </div>
                 <div className="flex gap-3 text-xs font-mono">
                   <span className="text-emerald-400">
                     Benign: {job.prediction_summary.benign_flows} ({job.prediction_summary.benign_percentage.toFixed(1)}%)
