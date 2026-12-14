@@ -87,10 +87,10 @@ From the repository root:
 
 ```bash
 python -m pip install -r requirements.txt
-python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --reload
+python -m uvicorn backend.main:app --host 127.0.0.1 --port 8008 --reload
 ```
 
-API documentation is available at `http://127.0.0.1:8000/docs`.
+API documentation is available at `http://127.0.0.1:8008/docs`.
 
 ### 2. Frontend (React + Vite)
 
@@ -102,7 +102,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173` in your browser (Vite proxies `/api/*` requests to `http://127.0.0.1:8000`).
+Open `http://localhost:5173` in your browser (Vite proxies `/api/*` requests to `http://127.0.0.1:8008`, or override via `VITE_API_TARGET`).
 
 ### 3. Running Tests
 
