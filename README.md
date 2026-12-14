@@ -4,6 +4,12 @@ An interactive, full-stack Cybersecurity Event Prediction (CEP) dashboard demons
 
 > **Scope Note:** This application is a research and portfolio demonstration. PCAP Analyzer processes uploaded capture files offline, and Traffic Replay streams recorded CIC-DDoS2019 test flows—neither monitors live network interfaces.
 
+## Live Deployment (Render)
+
+- **Dashboard:** https://cep-nids-dashboard.onrender.com
+- **Backend API Docs:** https://cep-nids-api.onrender.com/docs
+- **Blueprint:** [render.yaml](render.yaml) (Note: Render free-tier services may take ~30–60s to wake from idle cold start.)
+
 ---
 
 ## Architecture
