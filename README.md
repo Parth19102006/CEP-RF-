@@ -67,7 +67,7 @@ CEP-RF-/
 
 1. **Overview:** Historical test-set KPIs, prediction vs. ground-truth distribution, three-way model comparison (`Baseline-65` vs `Top-10` vs `Random_12_07`), Gini feature importance, and confusion matrix heatmap.
 2. **Traffic Analysis:** Drag-and-drop CSV upload, strict column validation, preview table, training-median imputation for `±Inf`/`NaN`, prediction summary & distribution chart, searchable/sortable table, optional ground-truth evaluation (when `Label` is present), and CSV export. Includes a 40-flow sample CSV download.
-3. **PCAP Analyzer:** Offline `.pcap` / `.pcapng` upload (25 MB / 50,000 packet safeguard), background Scapy parsing, bidirectional 5-tuple flow grouping, CIC-DDoS2019 feature compatibility validation, prediction gating when flows/features are unavailable, and CSV export.
+3. **PCAP Analyzer:** Offline `.pcap` / `.pcapng` upload (25 MB / 50,000 packet safeguard), background Scapy parsing, bidirectional 5-tuple flow grouping (with 120s timeout and TCP FIN/RST termination), feature preview, and CSV export. Model predictions are disabled for raw PCAPs pending exact CICFlowMeter feature parity validation.
 4. **SHAP Explainability:** Genuine `shap.TreeExplainer` global feature importance (`Mean |SHAP|`), beeswarm/impact summary plot, and interactive per-flow local waterfall + plain-language narrative explanations.
 5. **Dataset & Model:** CIC-DDoS2019 dataset audit summary, class & attack-category charts, feature reduction curve (`65 → 50 → 40 → 30 → 20 → 10`), 7-stage ML pipeline diagram, and final hyperparameter cards.
 6. **Traffic Replay:** Explicitly labeled **SIMULATION / DATASET REPLAY** mode with Start, Pause, Resume, Stop, adjustable speed (`5–100 flows/s`), live cumulative chart, and scrolling prediction feed.
@@ -118,9 +118,9 @@ Uploaded CSVs must include the **exact 10 Top-10 feature column names** listed a
 
 ## PCAP Processing Limitations
 
-- The original CIC-DDoS2019 training tables were generated with **CICFlowMeter** (which reflects OS/NIC LRO/TSO coalescing and CICFlowMeter's state machine).
-- The built-in Scapy extractor groups IPv4 TCP/UDP packets into bidirectional 5-tuple flows (120s flow timeout, 1s subflow threshold) and computes L4 payload lengths.
-- If a capture contains no valid IP+TCP/UDP flows (e.g., ARP-only), predictions are blocked and the unavailable features are reported.
+- The original CIC-DDoS2019 training tables were generated with **CICFlowMeter** (which reflects OS/NIC LRO/TSO coalescing up to 37,960 bytes and CICFlowMeter's exact state machine).
+- The built-in Scapy extractor groups IPv4 TCP/UDP packets into bidirectional 5-tuple flows (120s timeout, TCP FIN/RST termination) and computes IP-derived L4 payload lengths and packet-level URG counts.
+- Because matching column names do not guarantee identical calculations, **model predictions from Scapy-extracted PCAP features are disabled** until exact CICFlowMeter parity is validated. Parsing, flow extraction, feature previews, and CSV export remain fully functional; for model inference, use CSV uploads in **Traffic Analysis**.
 
 ## Future Scope
 

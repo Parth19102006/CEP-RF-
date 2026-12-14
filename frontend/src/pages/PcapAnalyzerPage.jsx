@@ -146,11 +146,15 @@ export function PcapAnalyzerPage({ onExplainFlow }) {
               accent="emerald"
             />
             <StatCard
-              label="Prediction Gate"
-              value={job.predictions_allowed ? 'ALLOWED' : 'BLOCKED'}
-              subtext={job.predictions_allowed ? 'All 10 features compatible' : 'Incompatible / missing flows'}
+              label="Model Predictions"
+              value={job.predictions_allowed ? 'ENABLED' : 'DISABLED'}
+              subtext={
+                job.predictions_allowed
+                  ? 'All 10 features validated'
+                  : 'Pending CICFlowMeter parity'
+              }
               icon={job.predictions_allowed ? CheckCircle2 : ShieldAlert}
-              accent={job.predictions_allowed ? 'emerald' : 'rose'}
+              accent={job.predictions_allowed ? 'emerald' : 'amber'}
             />
           </div>
 
@@ -194,8 +198,10 @@ export function PcapAnalyzerPage({ onExplainFlow }) {
               </p>
 
               {!job.predictions_allowed && (
-                <div className="rounded-lg p-3 bg-rose-950/40 border border-rose-500/30 text-xs text-rose-200 space-y-1">
-                  <div className="font-semibold">Predictions Blocked — Required Processing:</div>
+                <div className="rounded-lg p-3 bg-amber-950/40 border border-amber-500/30 text-xs text-amber-200 space-y-1">
+                  <div className="font-semibold">
+                    Model Predictions Disabled (Experimental / Pending Validation):
+                  </div>
                   <p>{job.compatibility.required_processing}</p>
                 </div>
               )}
@@ -227,6 +233,52 @@ export function PcapAnalyzerPage({ onExplainFlow }) {
                           </span>
                         </td>
                         <td className="py-2 px-3 text-slate-400">{fs.notes}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* Extracted Flow Features Preview (always available when flows > 0) */}
+          {job.preview_features?.length > 0 && (
+            <div className="soc-card rounded-xl p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-slate-100">
+                  Extracted Flow Features Preview (First {job.preview_features.length} of {job.extracted_flows} flows)
+                </h2>
+                <span className="text-[11px] text-amber-300 font-mono">
+                  Scapy L4 Approximation • CSV Export Ready
+                </span>
+              </div>
+              <div className="overflow-x-auto max-h-[340px]">
+                <table className="w-full text-xs text-left">
+                  <thead className="text-slate-400 border-b border-slate-800 sticky top-0 bg-[#0c1426]">
+                    <tr>
+                      <th className="py-2 px-3">Flow</th>
+                      <th className="py-2 px-3">Duration (s)</th>
+                      <th className="py-2 px-3">Fwd/Bwd Pkts</th>
+                      <th className="py-2 px-3">URG Count</th>
+                      <th className="py-2 px-3">Bwd Pkts/s</th>
+                      <th className="py-2 px-3">Pkt Len Min</th>
+                      <th className="py-2 px-3">Bwd Len Max</th>
+                      <th className="py-2 px-3">Init Bwd Win</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60 font-mono">
+                    {job.preview_features.map((f, idx) => (
+                      <tr key={idx} className="hover:bg-slate-800/35">
+                        <td className="py-2 px-3 text-slate-300 whitespace-nowrap">{f.flow_id}</td>
+                        <td className="py-2 px-3 text-slate-400">{f.duration_seconds}</td>
+                        <td className="py-2 px-3 text-slate-300">
+                          {f.fwd_packets} / {f.bwd_packets}
+                        </td>
+                        <td className="py-2 px-3 text-slate-300">{f['URG Flag Count']}</td>
+                        <td className="py-2 px-3 text-slate-300">{f['Bwd Packets/s'].toFixed(2)}</td>
+                        <td className="py-2 px-3 text-slate-300">{f['Packet Length Min']}</td>
+                        <td className="py-2 px-3 text-slate-300">{f['Bwd Packet Length Max']}</td>
+                        <td className="py-2 px-3 text-slate-300">{f['Init Bwd Win Bytes']}</td>
                       </tr>
                     ))}
                   </tbody>

@@ -125,11 +125,11 @@ Both final models were trained on the entire training set ($125,170$ samples) us
 1. **`models/rf_final_top_10.joblib`:**
    - Features: $10$ Top-10 features
    - Parameters: `n_estimators=300, max_depth=40, min_samples_split=2, min_samples_leaf=1, max_features='sqrt', criterion='gini', bootstrap=False, random_state=42`
-   - Training Fit Time: $2.73$ seconds
+   - Training Fit Time: $2.67$ seconds
 2. **`models/rf_final_random_12_07.joblib`:**
    - Features: $12$ Random_12_07 features
    - Parameters: `n_estimators=300, max_depth=40, min_samples_split=2, min_samples_leaf=1, max_features='sqrt', criterion='gini', bootstrap=False, random_state=42`
-   - Training Fit Time: $6.49$ seconds
+   - Training Fit Time: $6.28$ seconds
 
 ---
 
@@ -144,8 +144,8 @@ Both final models were trained on the entire training set ($125,170$ samples) us
 
 | Model | Features | Accuracy | Precision | Recall | F1-Score | ROC-AUC | Prediction Time (s) [predict only] | Predict-Proba Time (s) [predict_proba only] | Combined Inference Time (s) [predict+proba] | Throughput (samples/s) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Top-10** | 10 | **0.977048** | **0.999661** | **0.972747** | **0.986020** | **0.995224** | **0.715s** | 0.615s | 1.330s | 428,095 |
-| **Random_12_07** | 12 | **0.977107** | **0.999738** | **0.972743** | **0.986056** | **0.998620** | **0.679s** | 0.722s | 1.400s | 451,181 |
+| **Top-10** | 10 | **0.977048** | **0.999661** | **0.972747** | **0.986020** | **0.995224** | **0.6333s** | 0.6275s | 1.2608s | 483,536 |
+| **Random_12_07** | 12 | **0.977107** | **0.999738** | **0.972743** | **0.986056** | **0.998620** | **0.7028s** | 0.6770s | 1.3798s | 435,691 |
 
 ### Final Confusion Matrices
 
@@ -157,7 +157,7 @@ Both final models were trained on the entire training set ($125,170$ samples) us
 #### Analysis of Test Results:
 - **Low False Alarm Rate:** Both models achieve false positive rates under $0.17\%$ (84 FP for Top-10 and only 65 FP for Random_12_07 out of 51,404 benign flows), which is critical for real-world IDS deployments.
 - **High Attack Detection:** Both models correctly flag $>247,850$ out of $254,797$ attack instances ($>97.27\%$ recall) with near-zero false alarms.
-- **Prediction Timing:** The official `predict()`-only timings are 0.715s (Top-10) and 0.679s (Random_12_07) for 306,201 flows; probability scoring and the clearly labeled combined time are reported separately above.
+- **Prediction Timing:** The official `predict()`-only timings are 0.6333s (Top-10) and 0.7028s (Random_12_07) for 306,201 flows; probability scoring and the clearly labeled combined time are reported separately above.
 
 ---
 

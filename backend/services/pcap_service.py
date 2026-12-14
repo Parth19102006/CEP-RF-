@@ -36,7 +36,7 @@ class FlowAccumulator:
     subflow_count: int = 1
     fwd_lengths: list[int] = field(default_factory=list)
     bwd_lengths: list[int] = field(default_factory=list)
-    has_urg_flag: bool = False
+    urg_flag_count: int = 0
     init_bwd_win_bytes: float | None = None
 
     def add_packet(
@@ -51,7 +51,7 @@ class FlowAccumulator:
         self.last_ts = max(self.last_ts, ts)
 
         if is_tcp and tcp_urg:
-            self.has_urg_flag = True
+            self.urg_flag_count += 1
 
         if is_forward:
             self.fwd_lengths.append(payload_len)
@@ -71,7 +71,6 @@ class FlowAccumulator:
         pkt_min = float(min(all_lengths)) if all_lengths else 0.0
         fwd_min = float(min(self.fwd_lengths)) if self.fwd_lengths else 0.0
         init_bwd_win = self.init_bwd_win_bytes if self.init_bwd_win_bytes is not None else -1.0
-        # Verified across 100% of test.parquet (306,201 rows): Subflow Bwd Bytes == Bwd Packets Length Total
         subflow_bwd_bytes = bwd_total
 
         return {
@@ -84,8 +83,8 @@ class FlowAccumulator:
             "fwd_packets": len(self.fwd_lengths),
             "bwd_packets": bwd_count,
             "duration_seconds": round(duration_sec, 6),
-            # Exact Top-10 model features:
-            "URG Flag Count": 1.0 if self.has_urg_flag else 0.0,
+            # Extracted Top-10 candidate features (Scapy approximation):
+            "URG Flag Count": float(self.urg_flag_count),
             "Bwd Packets/s": float(bwd_pps),
             "Packet Length Min": pkt_min,
             "Bwd Packet Length Max": bwd_max,
@@ -177,15 +176,24 @@ class PcapService:
                             continue
                         ip_layer = pkt[IP]
                         ts = float(pkt.time)
+                        ip_hdr_len = int(ip_layer.ihl) * 4 if ip_layer.ihl is not None else 20
+                        ip_total_len = int(ip_layer.len) if ip_layer.len is not None else None
+                        tcp_fin_rst = False
 
                         if pkt.haslayer(TCP):
                             l4 = pkt[TCP]
                             proto = 6
                             sport = int(l4.sport)
                             dport = int(l4.dport)
-                            payload_len = len(bytes(l4.payload))
+                            tcp_hdr_len = int(l4.dataofs) * 4 if l4.dataofs is not None else 20
+                            if ip_total_len is not None:
+                                payload_len = max(ip_total_len - ip_hdr_len - tcp_hdr_len, 0)
+                            else:
+                                payload_len = len(bytes(l4.payload))
                             is_tcp = True
-                            tcp_urg = bool(int(l4.flags) & 0x20)
+                            flags_int = int(l4.flags)
+                            tcp_urg = bool(flags_int & 0x20)
+                            tcp_fin_rst = bool(flags_int & 0x05)
                             tcp_win = int(l4.window)
                             tcp_packets += 1
                         elif pkt.haslayer(UDP):
@@ -193,7 +201,10 @@ class PcapService:
                             proto = 17
                             sport = int(l4.sport)
                             dport = int(l4.dport)
-                            payload_len = len(bytes(l4.payload))
+                            if ip_total_len is not None:
+                                payload_len = max(ip_total_len - ip_hdr_len - 8, 0)
+                            else:
+                                payload_len = len(bytes(l4.payload))
                             is_tcp = False
                             tcp_urg = False
                             tcp_win = None
@@ -242,6 +253,8 @@ class PcapService:
                             tcp_urg=tcp_urg,
                             tcp_win=tcp_win,
                         )
+                        if tcp_fin_rst:
+                            active_key_map.pop(canonical, None)
                     except Exception as exc:  # noqa: BLE001
                         skipped_packets += 1
                         if len(errors) < 10:
@@ -293,76 +306,80 @@ class PcapService:
         feature_status = [
             {
                 "feature": "URG Flag Count",
-                "status": "extracted" if tcp_packets > 0 else "defaulted_no_tcp",
+                "status": "approximated" if tcp_packets > 0 else "defaulted_no_tcp",
                 "notes": (
-                    "Count of TCP packets with URG flag set."
+                    "Counts TCP packets with URG flag set (Note: CIC-DDoS2019 test.parquet encodes 0/1)."
                     if tcp_packets > 0
-                    else "No TCP packets in capture; set to 0 per CICFlowMeter UDP convention."
+                    else "No TCP packets in capture; set to 0."
                 ),
             },
             {
                 "feature": "Bwd Packets/s",
                 "status": "approximated",
-                "notes": "Computed from Scapy packet timestamps (bwd_count / flow_duration_s). Single-packet/zero-duration flows yield 0.0.",
+                "notes": "Computed from Scapy timestamps (bwd_count / flow_duration_s); differs from CICFlowMeter microsecond state machine.",
             },
             {
                 "feature": "Packet Length Min",
-                "status": "extracted",
-                "notes": "Minimum L4 payload length across forward & backward packets.",
+                "status": "approximated",
+                "notes": "Minimum IP-derived L4 payload length (excluding Ethernet padding); CIC-DDoS2019 reflects CICFlowMeter/NIC LRO.",
             },
             {
                 "feature": "Bwd Packet Length Max",
-                "status": "extracted",
-                "notes": "Maximum L4 payload length of backward packets.",
+                "status": "approximated",
+                "notes": "Maximum L4 payload length of backward packets (no NIC LRO/TSO coalescing).",
             },
             {
                 "feature": "Bwd Packet Length Mean",
-                "status": "extracted",
+                "status": "approximated",
                 "notes": "Mean L4 payload length of backward packets.",
             },
             {
                 "feature": "Avg Bwd Segment Size",
-                "status": "extracted",
-                "notes": "Backward payload bytes / backward packet count (matches CICFlowMeter).",
+                "status": "approximated",
+                "notes": "Backward L4 payload bytes / backward packet count.",
             },
             {
                 "feature": "Bwd Packets Length Total",
-                "status": "extracted",
+                "status": "approximated",
                 "notes": "Total L4 payload bytes of backward packets.",
             },
             {
                 "feature": "Init Bwd Win Bytes",
-                "status": "extracted" if tcp_packets > 0 else "defaulted_no_tcp",
+                "status": "approximated" if tcp_packets > 0 else "defaulted_no_tcp",
                 "notes": (
                     "Initial TCP window size of first backward TCP packet (-1 if no backward TCP)."
                     if tcp_packets > 0
-                    else "No TCP packets in capture; set to -1 per CICFlowMeter UDP convention."
+                    else "No TCP packets in capture; set to -1."
                 ),
             },
             {
                 "feature": "Fwd Packet Length Min",
-                "status": "extracted",
+                "status": "approximated",
                 "notes": "Minimum L4 payload length of forward packets.",
             },
             {
                 "feature": "Subflow Bwd Bytes",
-                "status": "extracted",
-                "notes": "Matches Bwd Packets Length Total (verified identical in 100% of CIC-DDoS2019 test.parquet).",
+                "status": "approximated",
+                "notes": "Set to Bwd Packets Length Total (matches CIC-DDoS2019 test.parquet, subject to FIN/RST/timeout differences).",
             },
         ]
 
         job["preview_features"] = flow_records[:50]
         job["compatibility"] = {
-            "compatible": validation["valid"],
+            "compatible": False,
+            "exact_cicflowmeter_parity": False,
+            "schema_columns_present": validation["valid"],
             "reason": (
-                "All 10 Top-10 features extracted from bidirectional IP/TCP/UDP flows. "
-                "Note: CIC-DDoS2019 training data was generated by CICFlowMeter; Scapy L4 "
-                "extraction closely mirrors those definitions without NIC LRO/TSO coalescing."
+                "Model predictions are disabled for raw PCAP uploads pending exact "
+                "CICFlowMeter feature compatibility validation. Matching column names alone "
+                "do not guarantee identical calculations (CIC-DDoS2019 training tables reflect "
+                "CICFlowMeter's state machine, NIC LRO/TSO coalescing, and exact framing). "
+                "Flow extraction, feature previews, and CSV export remain fully functional."
             ),
-            "unavailable_features": validation["missing_features"],
+            "unavailable_features": [],
             "required_processing": (
-                "For 100% bit-exact parity with CIC-DDoS2019 training tables, process raw "
-                "PCAPs through CICFlowMeter."
+                "Export the extracted flows CSV or process the raw PCAP through CICFlowMeter "
+                "and upload the resulting flow table in Traffic Analysis for model inference."
             ),
             "packet_breakdown": {
                 "tcp_packets": tcp_packets,
@@ -372,21 +389,13 @@ class PcapService:
             "feature_status": feature_status,
         }
 
-        if not validation["valid"]:
-            job["status"] = "completed"
-            job["predictions_allowed"] = False
-            return
-
-        pred_result = model_service.predict_dataframe(flows_df, max_display_rows=1000)
-        for idx, rec in enumerate(pred_result["predictions"]):
-            rec["flow_id"] = flow_records[idx]["flow_id"]
-            rec["protocol"] = flow_records[idx]["protocol"]
-            rec["duration_seconds"] = flow_records[idx]["duration_seconds"]
-
-        job["predictions_allowed"] = True
-        job["prediction_summary"] = pred_result["summary"]
-        job["predictions"] = pred_result["predictions"]
+        # Safety gate: disable model predictions from Scapy-extracted features until exact
+        # CICFlowMeter compatibility is established.
         job["status"] = "completed"
+        job["predictions_allowed"] = False
+        job["prediction_summary"] = None
+        job["predictions"] = []
+        return
 
 
 pcap_service = PcapService()

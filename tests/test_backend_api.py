@@ -116,14 +116,28 @@ def test_shap_global_and_local_explainability() -> None:
         assert abs((l_data["base_value"] + shap_sum) - l_data["probability_malicious"]) < 1e-3
 
 
+        # Verify SHAP uses exact same preprocessing (Inf imputed to training median) and additivity
+        from backend.services.model_service import model_service
+        from backend.services.shap_service import shap_service
+
+        row_with_inf = dict(row_features)
+        row_with_inf["Bwd Packets/s"] = float("inf")
+        pred_inf = model_service.predict_single(row_with_inf)
+        loc_inf = shap_service.explain_local(row_with_inf)
+        assert abs(loc_inf["probability_malicious"] - pred_inf["prediction"]["probability_malicious"]) < 1e-6
+        assert abs((loc_inf["base_value"] + sum(c["shap_value"] for c in loc_inf["contributions"])) - loc_inf["probability_malicious"]) < 1e-3
+
+
 def test_pcap_parsing_and_compatibility_gate() -> None:
     with TestClient(app) as client:
         with tempfile.TemporaryDirectory() as tmpdir:
-            # 1. Valid TCP/UDP PCAP
+            # 1. Valid TCP/UDP PCAP with 2 URG packets + FIN termination + new flow on same 5-tuple
             valid_pcap = Path(tmpdir) / "sample_traffic.pcap"
             pkts = [
-                Ether() / IP(src="192.168.1.10", dst="10.0.0.5") / TCP(sport=12345, dport=80, flags="S", window=8192) / b"GET / HTTP/1.1",
-                Ether() / IP(src="10.0.0.5", dst="192.168.1.10") / TCP(sport=80, dport=12345, flags="SA", window=64240) / b"HTTP/1.1 200 OK",
+                Ether() / IP(src="192.168.1.10", dst="10.0.0.5") / TCP(sport=12345, dport=80, flags="SU", window=8192) / b"GET / HTTP/1.1",
+                Ether() / IP(src="10.0.0.5", dst="192.168.1.10") / TCP(sport=80, dport=12345, flags="FAU", window=64240) / b"HTTP/1.1 200 OK",
+                # Same 5-tuple after FIN -> must start a new flow
+                Ether() / IP(src="192.168.1.10", dst="10.0.0.5") / TCP(sport=12345, dport=80, flags="S", window=8192) / b"NEW",
                 Ether() / IP(src="192.168.1.11", dst="10.0.0.5") / UDP(sport=5555, dport=53) / b"dnsquery",
             ]
             for i, p in enumerate(pkts):
@@ -143,17 +157,19 @@ def test_pcap_parsing_and_compatibility_gate() -> None:
                     break
                 time.sleep(0.1)
             assert st["status"] == "completed"
-            assert st["extracted_flows"] == 2
-            assert st["predictions_allowed"] is True
-            assert st["experimental_predictions"] is True
-            assert len(st["predictions"]) == 2
-            for rec in st["predictions"]:
-                assert rec["features"]["URG Flag Count"] in (0.0, 1.0)
-                assert rec["features"]["Subflow Bwd Bytes"] == rec["features"]["Bwd Packets Length Total"]
+            assert st["extracted_flows"] == 3
+            # Predictions disabled pending CICFlowMeter parity validation
+            assert st["predictions_allowed"] is False
+            assert st["predictions"] == []
+            assert st["compatibility"]["compatible"] is False
+            assert len(st["preview_features"]) == 3
+            # First TCP flow had 2 URG packets -> URG Flag Count == 2.0 (count, not boolean)
+            assert st["preview_features"][0]["URG Flag Count"] == 2.0
+            assert st["preview_features"][0]["Subflow Bwd Bytes"] == st["preview_features"][0]["Bwd Packets Length Total"]
 
             exp = client.get(f"/api/pcap/export/{job_id}")
             assert exp.status_code == 200
-            assert "predicted_label" in exp.text
+            assert "URG Flag Count" in exp.text
 
             # 2. ARP-only PCAP -> compatibility gate blocks predictions
             arp_pcap = Path(tmpdir) / "arp_only.pcap"
